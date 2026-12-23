@@ -21,8 +21,8 @@
     --card-border: #d5cfc0;
     --red-suit: #c92a2a;
     --black-suit: #18202c;
-    --panel-bg: rgba(7, 28, 21, 0.92);
-    --panel-border: rgba(224, 184, 76, 0.3);
+    --panel-bg: rgba(7, 28, 21, 0.96);
+    --panel-border: rgba(224, 184, 76, 0.35);
     --text-main: #f5f2e8;
     --text-muted: #b6c9c0;
     --ok: #38d9a9;
@@ -58,8 +58,6 @@
     font-size: 12px; font-weight: 600; white-space: nowrap;
   }
   .pill.trump { background: var(--gold-soft); border-color: var(--gold-dim); color: #ffe8a3; }
-  .pill.mode-atas { background: rgba(255,107,107,0.16); border-color: rgba(255,107,107,0.45); color: #ffd8d8; }
-  .pill.mode-bawah { background: rgba(56,217,169,0.15); border-color: rgba(56,217,169,0.42); color: #c3fae8; }
   .header-actions { display: flex; align-items: center; gap: 6px; }
   button.icon-btn {
     appearance: none; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.07);
@@ -136,7 +134,7 @@
     background: rgba(5,22,16,0.85); border: 1px solid var(--panel-border);
     font-size: 12.5px; font-weight: 600; color: #fff6dc; text-align: center; max-width: 96%;
   }
-  .hand-area { grid-area: hand; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; }
+  .hand-area { grid-area: hand; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; position: relative; z-index: 15; }
   .you-badge {
     display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
     background: rgba(6,26,19,0.86); border: 1px solid rgba(255,255,255,0.18); font-size: 12.5px; font-weight: 700;
@@ -151,34 +149,59 @@
   .player-hand .card.playable { box-shadow: 0 0 0 1.5px rgba(224,184,76,0.55), 0 6px 14px rgba(0,0,0,0.35); }
   .player-hand .card.playable:hover { transform: translateY(-16px) scale(1.04); z-index: 40; }
   .player-hand .card.unplayable { filter: brightness(0.68) saturate(0.75); cursor: not-allowed; }
-  .bid-panel {
-    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 35;
-    width: min(370px, calc(100vw - 24px)); background: var(--panel-bg); border: 1px solid var(--gold-dim);
-    border-radius: 16px; padding: 14px 16px; box-shadow: 0 18px 46px rgba(0,0,0,0.55); display: none;
+
+  /* FIXED floating bid & adjust panels so they are NEVER clipped or hidden behind cards */
+  .floating-panel {
+    position: fixed; top: 44%; left: 50%; transform: translate(-50%,-50%); z-index: 55;
+    width: min(390px, calc(100vw - 20px)); max-height: 82vh; overflow-y: auto;
+    background: var(--panel-bg); border: 1.5px solid var(--gold);
+    border-radius: 16px; padding: 14px 16px; box-shadow: 0 20px 52px rgba(0,0,0,0.68); display: none;
   }
-  .bid-panel.open { display: block; }
-  .bid-title { font-size: 15px; font-weight: 800; color: #ffe8a3; text-align: center; }
-  .bid-sub { font-size: 11.5px; color: var(--text-muted); text-align: center; margin: 2px 0 8px; }
-  .bid-numbers { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 10px; }
-  .bid-num-btn {
-    border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.07); color: #fff;
-    border-radius: 8px; padding: 7px 0; font-size: 13px; font-weight: 700; cursor: pointer;
-  }
-  .bid-num-btn.selected { background: var(--gold); border-color: var(--gold); color: #09241b; }
-  .suit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+  .floating-panel.open { display: block; }
+  .bid-title { font-size: 15.5px; font-weight: 800; color: #ffe8a3; text-align: center; }
+  .bid-sub { font-size: 11.5px; color: var(--text-muted); text-align: center; margin: 3px 0 10px; line-height: 1.35; }
+  .suit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
   .suit-btn {
     border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.08); color: #fff;
-    border-radius: 10px; padding: 7px 4px; font-size: 13px; font-weight: 700; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center;
+    border-radius: 10px; padding: 7px 4px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
   }
   .suit-btn.red { color: #ff8787; }
-  .suit-btn.selected { background: var(--ivory); color: #111827; border-color: var(--gold); }
+  .suit-btn.selected { background: var(--ivory); color: #111827; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(224,184,76,0.45); }
   .suit-btn.red.selected { color: var(--red-suit); }
+  .bid-numbers { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 12px; }
+  .bid-num-btn {
+    border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.09); color: #fff;
+    border-radius: 8px; padding: 7px 2px; font-size: 12px; font-weight: 700; cursor: pointer;
+    text-align: center; line-height: 1.1;
+  }
+  .bid-num-btn .sub-r { display: block; font-size: 9px; opacity: 0.78; font-weight: 600; }
+  .bid-num-btn.selected { background: var(--gold); border-color: var(--gold); color: #09241b; }
+  .bid-num-btn:disabled {
+    opacity: 0.24; cursor: not-allowed; background: rgba(0,0,0,0.2); border-color: rgba(255,255,255,0.08);
+  }
+  .adjust-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 12px;
+  }
+  .adjust-btn {
+    border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.08); color: #fff;
+    border-radius: 10px; padding: 8px 4px; font-size: 12px; font-weight: 700; cursor: pointer;
+    text-align: center; line-height: 1.2;
+  }
+  .adjust-btn.up { border-color: rgba(255,107,107,0.45); background: rgba(255,107,107,0.12); color: #ffd8d8; }
+  .adjust-btn.down { border-color: rgba(56,217,169,0.45); background: rgba(56,217,169,0.12); color: #c3fae8; }
+  .adjust-btn:hover { filter: brightness(1.15); }
+  .selected-preview {
+    text-align: center; font-size: 12.5px; font-weight: 700; color: #ffe8a3;
+    background: rgba(255,255,255,0.06); border-radius: 8px; padding: 6px 8px; margin-bottom: 10px;
+  }
+
   button.primary-btn {
     appearance: none; width: 100%; border: none; border-radius: 10px; padding: 10px 14px;
     background: linear-gradient(135deg, #f3d273 0%, #c89b2d 100%);
     color: #0b261d; font-size: 13.5px; font-weight: 800; cursor: pointer;
   }
+  button.primary-btn:disabled { opacity: 0.4; cursor: not-allowed; }
   button.secondary-btn {
     appearance: none; width: 100%; border: 1px solid rgba(255,255,255,0.22); border-radius: 10px; padding: 10px 14px;
     background: rgba(255,255,255,0.08); color: var(--text-main); font-size: 13px; font-weight: 600; cursor: pointer;
@@ -213,12 +236,16 @@
   .score-table th, .score-table td { padding: 7px 6px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
   .score-table td:first-child, .score-table th:first-child { text-align: left; }
   .pos { color: var(--ok); font-weight: 700; } .neg { color: var(--bad); font-weight: 700; }
+  .score-rules-note {
+    margin-top: 10px; font-size: 11.5px; line-height: 1.45; color: var(--text-muted);
+    background: rgba(255,255,255,0.05); border-radius: 10px; padding: 8px 10px;
+  }
   .btn-row { display: flex; gap: 8px; margin-top: 12px; }
   .toast {
     position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 80;
     background: rgba(6,26,19,0.95); border: 1px solid var(--gold); color: #ffe8a3;
     padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
-    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; text-align: center; max-width: 92vw;
   }
   .toast.show { opacity: 1; }
   @media (max-width: 640px) {
@@ -267,14 +294,6 @@
         <div class="trick-slot" data-pos="3" id="slot-pos-3"></div>
       </div>
       <div class="status-bar" id="statusBar">Buat atau gabung room untuk mulai</div>
-
-      <div class="bid-panel" id="bidPanel">
-        <div class="bid-title">Tentukan Tawaran Anda</div>
-        <div class="bid-sub" id="bidSub">Target putaran (0–13) &amp; kembang truf</div>
-        <div class="bid-numbers" id="bidNumbers"></div>
-        <div class="suit-grid" id="suitGrid"></div>
-        <button class="primary-btn" id="btnSubmitBid">Kirim Tawaran</button>
-      </div>
     </section>
 
     <section class="seat seat-right"><div class="player-badge" id="badge-pos-3"></div><div class="mini-hand vertical" id="mh-pos-3"></div></section>
@@ -284,6 +303,23 @@
       <div class="player-hand" id="playerHand"></div>
     </section>
   </main>
+</div>
+
+<!-- Fixed Floating Bid Panel (Rule #1 & #2) -->
+<div class="floating-panel" id="bidPanel">
+  <div class="bid-title">Tentukan Tawaran Anda</div>
+  <div class="bid-sub" id="bidSub">Wajib sesuai kartu yang ada di tangan (atau 0 Nol)</div>
+  <div class="suit-grid" id="suitGrid"></div>
+  <div class="bid-numbers" id="bidNumbers"></div>
+  <div class="selected-preview" id="bidPreview">Pilih kembang &amp; angka</div>
+  <button class="primary-btn" id="btnSubmitBid">Kirim Tawaran</button>
+</div>
+
+<!-- Fixed Floating Adjust Panel when Total Bids === 13 (Rule #3) -->
+<div class="floating-panel" id="adjustPanel">
+  <div class="bid-title">Total Tawaran Pas 13!</div>
+  <div class="bid-sub" id="adjustSub">Anda adalah Penentu. Wajib naik atau turun dari tawaran awal.</div>
+  <div class="adjust-grid" id="adjustGrid"></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -338,6 +374,12 @@
       <thead><tr><th>Pemain</th><th>Tawar</th><th>Menang</th><th>Ronde</th><th>Total</th></tr></thead>
       <tbody id="scoreBody"></tbody>
     </table>
+    <div class="score-rules-note">
+      <strong>Aturan Skor:</strong><br>
+      • <strong>Main Bawah</strong> (total &lt; 13): kurang <code>-1/kartu</code>, lebih <code>-2/kartu</code>, tawar <code>0</code> menang <code>+10</code>.<br>
+      • <strong>Main Atas</strong> (total &gt; 13): kurang <code>-2/kartu</code>, lebih <code>-1/kartu</code>, tawar <code>0</code> menang <code>+5</code>.<br>
+      • Jika total pas <code>13</code>, Penentu wajib naik atau turun.
+    </div>
     <div class="btn-row">
       <button class="secondary-btn" id="btnCloseScore">Tutup</button>
       <button class="primary-btn" id="btnNextRound" style="display:none;">Ronde Berikutnya →</button>
@@ -357,6 +399,22 @@
   ];
   const SUIT_MAP = Object.fromEntries(SUITS.map(s => [s.id, s]));
   const el = id => document.getElementById(id);
+
+  function bidCountToRank(count) {
+    if (count === 1) return 'A';
+    if (count >= 2 && count <= 10) return String(count);
+    if (count === 11) return 'J';
+    if (count === 12) return 'Q';
+    if (count === 13) return 'K';
+    return null;
+  }
+
+  function hasCardForBid(hand, count, suit) {
+    if (count === 0) return true;
+    const rank = bidCountToRank(count);
+    if (!rank) return false;
+    return hand.some(c => c.suit === suit && c.rank === rank);
+  }
 
   let muted = false;
   let audioCtx = null;
@@ -379,7 +437,7 @@
 
   function toast(msg) {
     const t = el('toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 2400);
+    clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 2600);
   }
 
   function escapeHtml(str) {
@@ -401,7 +459,6 @@
     ta.remove();
   }
 
-  // Prefill room code from URL ?room=XXXXXX
   const params = new URLSearchParams(window.location.search);
   const prefill = params.get('room');
   if (prefill) el('joinCodeInput').value = prefill.toUpperCase().slice(0, 6);
@@ -409,27 +466,106 @@
   const socket = io();
   let gameState = null;
   let mySeat = -1;
-  let selectedBidNum = 3;
+  let selectedBidNum = 0;
   let selectedBidSuit = 'S';
+  let bidTurnKey = '';
+
+  function pickDefaultBid(hand) {
+    // Pick the first suit that has cards, and a middle/low owned card (fallback 0)
+    for (const s of SUITS) {
+      for (let n = 1; n <= 13; n++) {
+        if (hasCardForBid(hand, n, s.id)) {
+          return { count: n, suit: s.id };
+        }
+      }
+    }
+    return { count: 0, suit: 'S' };
+  }
 
   function buildBidUI() {
-    const nw = el('bidNumbers'); nw.innerHTML = '';
-    for (let n = 0; n <= 13; n++) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'bid-num-btn' + (selectedBidNum === n ? ' selected' : '');
-      b.textContent = String(n);
-      b.addEventListener('click', () => { selectedBidNum = n; tone(440); buildBidUI(); });
-      nw.appendChild(b);
-    }
+    if (!gameState) return;
+    const hand = gameState.myHand || [];
+    const sumSoFar = gameState.bids.reduce((acc, b) => acc + (b ? b.count : 0), 0);
+    el('bidSub').textContent = `Total sementara: ${sumSoFar} · Wajib pilih kartu yang ada di tanganmu (atau 0 Nol)`;
+
     const sw = el('suitGrid'); sw.innerHTML = '';
     for (const s of SUITS) {
+      const cnt = hand.filter(c => c.suit === s.id).length;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'suit-btn' + (s.color === 'red' ? ' red' : '') + (selectedBidSuit === s.id ? ' selected' : '');
-      b.innerHTML = `<span style="font-size:18px;">${s.symbol}</span><span>${s.name}</span>`;
-      b.addEventListener('click', () => { selectedBidSuit = s.id; tone(500); buildBidUI(); });
+      b.innerHTML = `<span style="font-size:18px;">${s.symbol}</span><span>${s.name} (${cnt})</span>`;
+      b.addEventListener('click', () => {
+        selectedBidSuit = s.id;
+        if (!hasCardForBid(hand, selectedBidNum, selectedBidSuit)) {
+          const found = Array.from({ length: 13 }, (_, i) => i + 1).find(n => hasCardForBid(hand, n, selectedBidSuit));
+          selectedBidNum = found ?? 0;
+        }
+        tone(500);
+        buildBidUI();
+      });
       sw.appendChild(b);
+    }
+
+    const nw = el('bidNumbers'); nw.innerHTML = '';
+    for (let n = 0; n <= 13; n++) {
+      const ok = hasCardForBid(hand, n, selectedBidSuit);
+      const rank = bidCountToRank(n);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bid-num-btn' + (selectedBidNum === n ? ' selected' : '');
+      b.disabled = !ok;
+      if (n === 0) {
+        b.innerHTML = `0<span class="sub-r">Nol</span>`;
+      } else if (n === 1 || n >= 11) {
+        b.innerHTML = `${n}<span class="sub-r">${rank}</span>`;
+      } else {
+        b.textContent = String(n);
+      }
+      if (!ok) b.title = `Tidak punya kartu ${rank}${SUIT_MAP[selectedBidSuit].symbol}`;
+      b.addEventListener('click', () => {
+        if (!ok) return;
+        selectedBidNum = n;
+        tone(440);
+        buildBidUI();
+      });
+      nw.appendChild(b);
+    }
+
+    const isValid = hasCardForBid(hand, selectedBidNum, selectedBidSuit);
+    const sObj = SUIT_MAP[selectedBidSuit];
+    if (selectedBidNum === 0) {
+      el('bidPreview').textContent = `Tawaran: 0 (Nol) — Bonus +10 Bawah / +5 Atas`;
+    } else if (isValid) {
+      const rk = bidCountToRank(selectedBidNum);
+      el('bidPreview').textContent = `Tawaran: ${selectedBidNum} ${sObj.name} (${rk}${sObj.symbol} ada di tangan)`;
+    } else {
+      el('bidPreview').textContent = `Kartu tidak ada di tangan`;
+    }
+    el('btnSubmitBid').disabled = !isValid;
+  }
+
+  function buildAdjustUI() {
+    if (!gameState) return;
+    const gs = gameState;
+    const oldCount = gs.bids[mySeat].count;
+    const sObj = SUIT_MAP[gs.bids[mySeat].suit];
+    el('adjustSub').innerHTML = `Tawaran awal kamu: <strong>${oldCount} ${sObj.symbol}</strong>. Total semua pemain pas <strong>13</strong> — pilih naik atau turun:`;
+    const grid = el('adjustGrid'); grid.innerHTML = '';
+    for (let newCount = 0; newCount <= 13; newCount++) {
+      if (newCount === oldCount) continue;
+      const diff = newCount - oldCount;
+      const total = 13 + diff;
+      const mode = total > 13 ? 'Atas' : 'Bawah';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'adjust-btn ' + (diff > 0 ? 'up' : 'down');
+      btn.innerHTML = `${diff > 0 ? 'Naik ' + diff : 'Turun ' + Math.abs(diff)}<br>→ <strong>${newCount}</strong><br><span style="font-size:10px;opacity:0.8;">${mode}</span>`;
+      btn.addEventListener('click', () => {
+        tone(520);
+        socket.emit('game:adjust', { newCount });
+      });
+      grid.appendChild(btn);
     }
   }
 
@@ -457,6 +593,10 @@
   function render() {
     if (!gameState) return;
     const gs = gameState;
+    if (typeof gs.viewerSeat === 'number' && gs.viewerSeat >= 0) {
+      mySeat = gs.viewerSeat;
+    }
+
     el('entryModal').classList.remove('open');
     el('btnCopyInvite').style.display = 'inline-flex';
     el('modePill').textContent = `Room: ${gs.code}`;
@@ -468,7 +608,9 @@
       el('trumpPill').innerHTML = `Truf: ${s.symbol} ${s.name}`;
       el('centerTrumpIcon').textContent = s.symbol;
       el('centerTrumpIcon').style.color = s.color === 'red' ? '#ff6b6b' : '#fdfaf2';
-      el('centerTrumpLabel').textContent = `${gs.gameMode === 'ATAS' ? 'MAIN ATAS' : 'MAIN BAWAH'} (${gs.totalBids})`;
+      el('centerTrumpLabel').textContent = gs.gameMode
+        ? `${gs.gameMode === 'ATAS' ? 'MAIN ATAS' : 'MAIN BAWAH'} (${gs.totalBids})`
+        : 'TOTAL PAS 13';
     } else {
       el('trumpPill').textContent = 'Truf: —';
       el('centerTrumpLabel').textContent = 'TRUF';
@@ -479,6 +621,8 @@
     // Lobby modal
     if (gs.phase === 'LOBBY') {
       el('lobbyModal').classList.add('open');
+      el('bidPanel').classList.remove('open');
+      el('adjustPanel').classList.remove('open');
       el('lobbyCode').textContent = gs.code;
       const list = el('lobbySeats'); list.innerHTML = '';
       gs.seats.forEach((s, i) => {
@@ -498,12 +642,12 @@
       el('lobbyModal').classList.remove('open');
     }
 
-    // Seat badges & mini-hands (rotated so viewer is at pos 0)
+    // Seat badges & mini-hands
     for (let s = 0; s < 4; s++) {
       const pos = seatToVisualPos(s);
       const seatObj = gs.seats[s];
       const badge = el(`badge-pos-${pos}`);
-      const isTurn = (gs.phase === 'BID' || gs.phase === 'PLAY') && gs.currentTurn === s;
+      const isTurn = (gs.phase === 'BID' || gs.phase === 'PLAY' || gs.phase === 'ADJUST') && gs.currentTurn === s;
       const bid = gs.bids[s];
       const bidText = bid ? `${gs.tricksWon[s]}/${bid.count} ${SUIT_MAP[bid.suit].symbol}` : '—';
       const name = seatObj ? escapeHtml(seatObj.name) : `Kursi ${s + 1}`;
@@ -573,12 +717,28 @@
       handDiv.appendChild(cardEl);
     });
 
-    // Bid panel
+    // Bid panel (only reset default selection when newly entering our turn)
     if (gs.phase === 'BID' && gs.currentTurn === mySeat) {
+      const newKey = `${gs.round}-${mySeat}`;
+      if (bidTurnKey !== newKey) {
+        bidTurnKey = newKey;
+        const def = pickDefaultBid(gs.myHand);
+        selectedBidNum = def.count;
+        selectedBidSuit = def.suit;
+      }
       buildBidUI();
       el('bidPanel').classList.add('open');
     } else {
       el('bidPanel').classList.remove('open');
+      if (gs.phase !== 'BID') bidTurnKey = '';
+    }
+
+    // Adjust panel when total bids === 13 (Rule #3)
+    if (gs.phase === 'ADJUST' && gs.highestBidder === mySeat) {
+      buildAdjustUI();
+      el('adjustPanel').classList.add('open');
+    } else {
+      el('adjustPanel').classList.remove('open');
     }
 
     // Round end modal
@@ -593,8 +753,8 @@
     if (!gameState) return;
     const gs = gameState;
     el('scoreTitle').textContent = isRoundEnd ? `Hasil Ronde ${gs.round}` : 'Papan Skor';
-    el('scoreSub').textContent = gs.highestBidder !== null
-      ? `Truf ${SUIT_MAP[gs.trumpSuit].symbol} · ${gs.gameMode === 'ATAS' ? 'Main Atas' : 'Main Bawah'} (${gs.totalBids})`
+    el('scoreSub').textContent = gs.highestBidder !== null && gs.gameMode
+      ? `Truf ${SUIT_MAP[gs.trumpSuit].symbol} · ${gs.gameMode === 'ATAS' ? 'Main Atas' : 'Main Bawah'} (total ${gs.totalBids})`
       : `Room ${gs.code}`;
     const tb = el('scoreBody'); tb.innerHTML = '';
     const order = [0,1,2,3].sort((a,b) => gs.scores[b] - gs.scores[a]);
@@ -646,6 +806,7 @@
   socket.on('room:joined', ({ seat }) => { mySeat = seat; });
   socket.on('room:state', (st) => { gameState = st; render(); });
   socket.on('room:error', (msg) => { el('entryError').textContent = msg; toast(msg); });
+
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
