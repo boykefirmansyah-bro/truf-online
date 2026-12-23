@@ -1,0 +1,24 @@
+{
+  "name": "Truf Online",
+  "short_name": "Truf",
+  "description": "Permainan kartu Truf klasik 4 pemain online dengan kode room dan link undangan.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#07261c",
+  "theme_color": "#0e4130",
+  "icons": [
+    {
+      "src": "/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

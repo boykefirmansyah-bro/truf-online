@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#165a42"/>
+      <stop offset="100%" stop-color="#07261c"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f3d273"/>
+      <stop offset="100%" stop-color="#b98e27"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="40" fill="url(#bg)"/>
+  <rect x="14" y="14" width="164" height="164" rx="30" fill="none" stroke="url(#gold)" stroke-width="5" opacity="0.65"/>
+  <text x="96" y="114" text-anchor="middle" font-family="Georgia, serif" font-size="92" font-weight="700" fill="url(#gold)">♠</text>
+  <text x="96" y="156" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="800" letter-spacing="4" fill="#fff6dc">TRUF</text>
+</svg>

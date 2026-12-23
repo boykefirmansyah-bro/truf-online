@@ -1,0 +1,9 @@
+{
+  "appId": "id.truf.online",
+  "appName": "Truf Online",
+  "webDir": "public",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

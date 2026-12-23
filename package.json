@@ -1,0 +1,24 @@
+{
+  "name": "truf-online",
+  "version": "1.1.0",
+  "description": "Permainan kartu Truf klasik 4 pemain online (Express + Socket.IO) siap PWA & Android Capacitor",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "android:init": "npx cap add android",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}

@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Truf Online — Main Bareng Teman</title>
+<meta name="theme-color" content="#0e4130">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/svg+xml" href="/icon-192.svg">
+<style>
+  :root {
+    --felt-center: #165a42;
+    --felt-mid: #0e4130;
+    --felt-edge: #07261c;
+    --gold: #e0b84c;
+    --gold-dim: #a8872c;
+    --gold-soft: rgba(224, 184, 76, 0.16);
+    --ivory: #fdfaf2;
+    --card-border: #d5cfc0;
+    --red-suit: #c92a2a;
+    --black-suit: #18202c;
+    --panel-bg: rgba(7, 28, 21, 0.92);
+    --panel-border: rgba(224, 184, 76, 0.3);
+    --text-main: #f5f2e8;
+    --text-muted: #b6c9c0;
+    --ok: #38d9a9;
+    --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--felt-edge); color: var(--text-main); user-select: none;
+  }
+  #app {
+    position: relative; width: 100%; height: 100%; display: flex; flex-direction: column;
+    background: radial-gradient(ellipse at 50% 44%, var(--felt-center) 0%, var(--felt-mid) 56%, var(--felt-edge) 100%);
+  }
+  header {
+    position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 8px 12px; background: rgba(5,22,16,0.85);
+    border-bottom: 1px solid var(--panel-border); backdrop-filter: blur(8px); flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand-badge {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: linear-gradient(135deg, #f3d273 0%, #b98e27 100%);
+    color: #0b261d; display: grid; place-items: center; font-weight: 900; font-size: 18px;
+  }
+  .brand-title { font-weight: 800; font-size: 15px; letter-spacing: 0.04em; color: #fff6dc; line-height: 1.1; }
+  .brand-sub { font-size: 11px; color: var(--text-muted); }
+  .header-info { display: flex; align-items: center; gap: 6px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+    font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  .pill.trump { background: var(--gold-soft); border-color: var(--gold-dim); color: #ffe8a3; }
+  .pill.mode-atas { background: rgba(255,107,107,0.16); border-color: rgba(255,107,107,0.45); color: #ffd8d8; }
+  .pill.mode-bawah { background: rgba(56,217,169,0.15); border-color: rgba(56,217,169,0.42); color: #c3fae8; }
+  .header-actions { display: flex; align-items: center; gap: 6px; }
+  button.icon-btn {
+    appearance: none; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.07);
+    color: var(--text-main); border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  button.icon-btn.active { background: var(--gold-soft); border-color: var(--gold); color: #ffe8a3; }
+  main.table {
+    flex: 1; display: grid; grid-template-rows: auto 1fr auto;
+    grid-template-columns: minmax(80px, 145px) 1fr minmax(80px, 145px);
+    grid-template-areas: "left top right" "left center right" "hand hand hand";
+    padding: 8px 10px 10px; gap: 6px; min-height: 0;
+  }
+  .seat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  .seat-top { grid-area: top; } .seat-left { grid-area: left; } .seat-right { grid-area: right; }
+  .player-badge {
+    background: rgba(6,26,19,0.82); border: 1px solid rgba(255,255,255,0.16); border-radius: 12px;
+    padding: 6px 10px; min-width: 90px; max-width: 145px; text-align: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+  }
+  .player-badge.active-turn { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(224,184,76,0.38); }
+  .p-name-row { font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-stats { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .p-bid-tag {
+    margin-top: 4px; display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: rgba(255,255,255,0.1); color: #ffe8a3;
+  }
+  .mini-hand { display: flex; align-items: center; justify-content: center; }
+  .mini-hand.horizontal .mini-back { margin-left: -13px; }
+  .mini-hand.horizontal .mini-back:first-child { margin-left: 0; }
+  .mini-hand.vertical { flex-direction: column; }
+  .mini-hand.vertical .mini-back { margin-top: -19px; width: 30px; height: 22px; }
+  .mini-hand.vertical .mini-back:first-child { margin-top: 0; }
+  .mini-back {
+    width: 22px; height: 31px; border-radius: 4px;
+    background: linear-gradient(145deg, #274c77 0%, #152b45 100%);
+    border: 1.5px solid #e6edf7; box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+  }
+  .center-arena { grid-area: center; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .trick-ring {
+    position: relative; width: min(310px, 100%); height: min(240px, 100%);
+    border-radius: 999px; border: 1.5px dashed rgba(224,184,76,0.28); background: rgba(5,25,18,0.24);
+  }
+  .center-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; pointer-events: none; }
+  .center-trump-big { font-size: 34px; line-height: 1; opacity: 0.28; }
+  .center-trump-label { font-size: 10px; letter-spacing: 0.14em; color: rgba(255,240,195,0.48); font-weight: 700; }
+  .trick-slot { position: absolute; display: flex; align-items: center; justify-content: center; }
+  .trick-slot[data-pos="0"] { bottom: 6px; left: 50%; transform: translateX(-50%); }
+  .trick-slot[data-pos="1"] { left: 10px; top: 50%; transform: translateY(-50%); }
+  .trick-slot[data-pos="2"] { top: 6px; left: 50%; transform: translateX(-50%); }
+  .trick-slot[data-pos="3"] { right: 10px; top: 50%; transform: translateY(-50%); }
+  .trick-slot.winner-glow .card { box-shadow: 0 0 0 3px var(--gold), 0 10px 24px rgba(0,0,0,0.45); transform: scale(1.06); }
+  .card {
+    position: relative; width: 64px; height: 92px; border-radius: 8px;
+    background: var(--ivory); border: 1.5px solid var(--card-border);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.34); display: flex; flex-direction: column;
+    justify-content: space-between; padding: 4px 5px; font-family: Georgia, serif;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .card.red { color: var(--red-suit); } .card.black { color: var(--black-suit); }
+  .card.trump-card { border-color: var(--gold-dim); }
+  .card .corner { display: flex; flex-direction: column; align-items: center; line-height: 0.96; width: 16px; }
+  .card .corner.bottom { align-self: flex-end; transform: rotate(180deg); }
+  .card .rank { font-size: 15px; font-weight: 800; } .card .suit-sm { font-size: 12px; }
+  .card .suit-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 28px; line-height: 1; }
+  .card.face-down {
+    background: linear-gradient(145deg, #2b5485 0%, #152b45 100%);
+    border: 2px solid #f0ece1; color: #ffe8a3; justify-content: center; align-items: center;
+    font-family: -apple-system, sans-serif; font-size: 10px; font-weight: 800; text-align: center;
+  }
+  .status-bar {
+    margin-top: 8px; padding: 5px 14px; border-radius: 999px;
+    background: rgba(5,22,16,0.85); border: 1px solid var(--panel-border);
+    font-size: 12.5px; font-weight: 600; color: #fff6dc; text-align: center; max-width: 96%;
+  }
+  .hand-area { grid-area: hand; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; }
+  .you-badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
+    background: rgba(6,26,19,0.86); border: 1px solid rgba(255,255,255,0.18); font-size: 12.5px; font-weight: 700;
+  }
+  .you-badge.active-turn { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(224,184,76,0.34); }
+  .player-hand {
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 16px 8px 6px; width: 100%; max-width: 860px; min-height: 122px;
+  }
+  .player-hand .card { width: 72px; height: 104px; flex-shrink: 0; cursor: pointer; margin-left: var(--overlap, -22px); }
+  .player-hand .card:first-child { margin-left: 0; }
+  .player-hand .card.playable { box-shadow: 0 0 0 1.5px rgba(224,184,76,0.55), 0 6px 14px rgba(0,0,0,0.35); }
+  .player-hand .card.playable:hover { transform: translateY(-16px) scale(1.04); z-index: 40; }
+  .player-hand .card.unplayable { filter: brightness(0.68) saturate(0.75); cursor: not-allowed; }
+  .bid-panel {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 35;
+    width: min(370px, calc(100vw - 24px)); background: var(--panel-bg); border: 1px solid var(--gold-dim);
+    border-radius: 16px; padding: 14px 16px; box-shadow: 0 18px 46px rgba(0,0,0,0.55); display: none;
+  }
+  .bid-panel.open { display: block; }
+  .bid-title { font-size: 15px; font-weight: 800; color: #ffe8a3; text-align: center; }
+  .bid-sub { font-size: 11.5px; color: var(--text-muted); text-align: center; margin: 2px 0 8px; }
+  .bid-numbers { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 10px; }
+  .bid-num-btn {
+    border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.07); color: #fff;
+    border-radius: 8px; padding: 7px 0; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .bid-num-btn.selected { background: var(--gold); border-color: var(--gold); color: #09241b; }
+  .suit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+  .suit-btn {
+    border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.08); color: #fff;
+    border-radius: 10px; padding: 7px 4px; font-size: 13px; font-weight: 700; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .suit-btn.red { color: #ff8787; }
+  .suit-btn.selected { background: var(--ivory); color: #111827; border-color: var(--gold); }
+  .suit-btn.red.selected { color: var(--red-suit); }
+  button.primary-btn {
+    appearance: none; width: 100%; border: none; border-radius: 10px; padding: 10px 14px;
+    background: linear-gradient(135deg, #f3d273 0%, #c89b2d 100%);
+    color: #0b261d; font-size: 13.5px; font-weight: 800; cursor: pointer;
+  }
+  button.secondary-btn {
+    appearance: none; width: 100%; border: 1px solid rgba(255,255,255,0.22); border-radius: 10px; padding: 10px 14px;
+    background: rgba(255,255,255,0.08); color: var(--text-main); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 60; background: rgba(2,12,9,0.78); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: min(460px, 100%); max-height: 90vh; overflow-y: auto;
+    background: #0b2d21; border: 1px solid var(--gold-dim); border-radius: 16px; padding: 18px 20px;
+  }
+  .modal-title { font-size: 18px; font-weight: 800; color: #ffe8a3; margin: 0 0 6px; }
+  .field-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+  input.text-input {
+    width: 100%; padding: 9px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(4,18,13,0.8); color: #fff; font-size: 14px; font-weight: 600; outline: none;
+  }
+  input.text-input:focus { border-color: var(--gold); }
+  .code-box {
+    margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: rgba(224,184,76,0.12);
+    border: 1.5px dashed var(--gold); text-align: center;
+  }
+  .code-big { font-size: 26px; font-weight: 900; letter-spacing: 0.18em; color: #ffe8a3; }
+  .seat-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 14px; }
+  .seat-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,0.06); font-size: 13px;
+  }
+  .score-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .score-table th, .score-table td { padding: 7px 6px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .score-table td:first-child, .score-table th:first-child { text-align: left; }
+  .pos { color: var(--ok); font-weight: 700; } .neg { color: var(--bad); font-weight: 700; }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+  .toast {
+    position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 80;
+    background: rgba(6,26,19,0.95); border: 1px solid var(--gold); color: #ffe8a3;
+    padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+  @media (max-width: 640px) {
+    .brand-sub, .hide-xs { display: none; }
+    .card { width: 50px; height: 74px; } .card .suit-center { font-size: 20px; }
+    .player-hand .card { width: 54px; height: 80px; }
+    main.table { grid-template-columns: 74px 1fr 74px; padding: 6px 4px 8px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <div class="brand-badge">♠</div>
+      <div>
+        <div class="brand-title">TRUF ONLINE</div>
+        <div class="brand-sub" id="roundLabel">Belum bergabung</div>
+      </div>
+    </div>
+    <div class="header-info">
+      <div class="pill trump" id="trumpPill">Truf: —</div>
+      <div class="pill hide-xs" id="modePill">Room: —</div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btnCopyInvite" title="Salin link undangan" style="display:none;">🔗 Undang</button>
+      <button class="icon-btn active" id="btnFaceDown" title="Truf tertutup saat memotong">🂠</button>
+      <button class="icon-btn" id="btnSound" title="Suara efek">🔊</button>
+      <button class="icon-btn" id="btnScores" title="Papan skor">🏆</button>
+    </div>
+  </header>
+
+  <main class="table">
+    <section class="seat seat-top"><div class="player-badge" id="badge-pos-2"></div><div class="mini-hand horizontal" id="mh-pos-2"></div></section>
+    <section class="seat seat-left"><div class="player-badge" id="badge-pos-1"></div><div class="mini-hand vertical" id="mh-pos-1"></div></section>
+
+    <section class="center-arena">
+      <div class="trick-ring">
+        <div class="center-badge">
+          <div class="center-trump-big" id="centerTrumpIcon">♠</div>
+          <div class="center-trump-label" id="centerTrumpLabel">TRUF</div>
+        </div>
+        <div class="trick-slot" data-pos="0" id="slot-pos-0"></div>
+        <div class="trick-slot" data-pos="1" id="slot-pos-1"></div>
+        <div class="trick-slot" data-pos="2" id="slot-pos-2"></div>
+        <div class="trick-slot" data-pos="3" id="slot-pos-3"></div>
+      </div>
+      <div class="status-bar" id="statusBar">Buat atau gabung room untuk mulai</div>
+
+      <div class="bid-panel" id="bidPanel">
+        <div class="bid-title">Tentukan Tawaran Anda</div>
+        <div class="bid-sub" id="bidSub">Target putaran (0–13) &amp; kembang truf</div>
+        <div class="bid-numbers" id="bidNumbers"></div>
+        <div class="suit-grid" id="suitGrid"></div>
+        <button class="primary-btn" id="btnSubmitBid">Kirim Tawaran</button>
+      </div>
+    </section>
+
+    <section class="seat seat-right"><div class="player-badge" id="badge-pos-3"></div><div class="mini-hand vertical" id="mh-pos-3"></div></section>
+
+    <section class="hand-area">
+      <div class="you-badge" id="badge-pos-0">Anda</div>
+      <div class="player-hand" id="playerHand"></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Join / Create Modal -->
+<div class="modal-backdrop open" id="entryModal">
+  <div class="modal">
+    <h2 class="modal-title">Truf Online — Undang Teman</h2>
+    <div style="font-size:12.5px;color:var(--text-muted);line-height:1.45;">
+      Buat room untuk mendapatkan <strong>link undangan</strong>, atau masukkan kode room dari temanmu.
+    </div>
+
+    <label class="field-label" for="playerNameInput">Nama Kamu</label>
+    <input class="text-input" id="playerNameInput" maxlength="16" placeholder="Contoh: Raka" />
+
+    <div class="btn-row">
+      <button class="primary-btn" id="btnCreateRoom">Buat Room Baru</button>
+    </div>
+
+    <label class="field-label" for="joinCodeInput" style="margin-top:16px;">Atau Gabung Pakai Kode Room</label>
+    <div style="display:flex;gap:8px;">
+      <input class="text-input" id="joinCodeInput" maxlength="6" placeholder="ABCDEF" style="text-transform:uppercase;letter-spacing:0.12em;" />
+      <button class="secondary-btn" id="btnJoinRoom" style="width:auto;white-space:nowrap;">Gabung</button>
+    </div>
+    <div id="entryError" style="color:var(--bad);font-size:12px;margin-top:8px;"></div>
+  </div>
+</div>
+
+<!-- Waiting Lobby Modal -->
+<div class="modal-backdrop" id="lobbyModal">
+  <div class="modal">
+    <h2 class="modal-title">Ruang Tunggu</h2>
+    <div class="code-box">
+      <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;">Kode Room</div>
+      <div class="code-big" id="lobbyCode">——</div>
+    </div>
+    <button class="secondary-btn" id="btnCopyLinkLobby">🔗 Salin Link Undangan</button>
+    <div class="seat-list" id="lobbySeats"></div>
+    <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:10px;" id="lobbyHint">
+      Kursi yang masih kosong akan otomatis diisi Bot saat host memulai permainan.
+    </div>
+    <button class="primary-btn" id="btnHostStart">Mulai Permainan</button>
+  </div>
+</div>
+
+<!-- Score Modal -->
+<div class="modal-backdrop" id="scoreModal">
+  <div class="modal">
+    <h2 class="modal-title" id="scoreTitle">Papan Skor</h2>
+    <div id="scoreSub" style="font-size:12.5px;color:var(--text-muted);margin-bottom:6px;"></div>
+    <table class="score-table">
+      <thead><tr><th>Pemain</th><th>Tawar</th><th>Menang</th><th>Ronde</th><th>Total</th></tr></thead>
+      <tbody id="scoreBody"></tbody>
+    </table>
+    <div class="btn-row">
+      <button class="secondary-btn" id="btnCloseScore">Tutup</button>
+      <button class="primary-btn" id="btnNextRound" style="display:none;">Ronde Berikutnya →</button>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(() => {
+  'use strict';
+  const SUITS = [
+    { id: 'C', symbol: '♣', name: 'Keriting', color: 'black' },
+    { id: 'D', symbol: '♦', name: 'Wajik',    color: 'red' },
+    { id: 'H', symbol: '♥', name: 'Hati',     color: 'red' },
+    { id: 'S', symbol: '♠', name: 'Sekop',    color: 'black' }
+  ];
+  const SUIT_MAP = Object.fromEntries(SUITS.map(s => [s.id, s]));
+  const el = id => document.getElementById(id);
+
+  let muted = false;
+  let audioCtx = null;
+  function tone(f, d = 0.08) {
+    if (muted) return;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (!audioCtx) return;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'triangle';
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + d + 0.02);
+  }
+
+  function toast(msg) {
+    const t = el('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+  }
+
+  function copyInvite(code) {
+    const url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(code)}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => toast('Link undangan disalin!')).catch(() => fallbackCopy(url));
+    } else {
+      fallbackCopy(url);
+    }
+  }
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Link undangan disalin!'); } catch (_) { toast('Salin manual: ' + text); }
+    ta.remove();
+  }
+
+  // Prefill room code from URL ?room=XXXXXX
+  const params = new URLSearchParams(window.location.search);
+  const prefill = params.get('room');
+  if (prefill) el('joinCodeInput').value = prefill.toUpperCase().slice(0, 6);
+
+  const socket = io();
+  let gameState = null;
+  let mySeat = -1;
+  let selectedBidNum = 3;
+  let selectedBidSuit = 'S';
+
+  function buildBidUI() {
+    const nw = el('bidNumbers'); nw.innerHTML = '';
+    for (let n = 0; n <= 13; n++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bid-num-btn' + (selectedBidNum === n ? ' selected' : '');
+      b.textContent = String(n);
+      b.addEventListener('click', () => { selectedBidNum = n; tone(440); buildBidUI(); });
+      nw.appendChild(b);
+    }
+    const sw = el('suitGrid'); sw.innerHTML = '';
+    for (const s of SUITS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'suit-btn' + (s.color === 'red' ? ' red' : '') + (selectedBidSuit === s.id ? ' selected' : '');
+      b.innerHTML = `<span style="font-size:18px;">${s.symbol}</span><span>${s.name}</span>`;
+      b.addEventListener('click', () => { selectedBidSuit = s.id; tone(500); buildBidUI(); });
+      sw.appendChild(b);
+    }
+  }
+
+  function makeCardEl(card, hidden = false, isTrump = false) {
+    const div = document.createElement('div');
+    if (hidden || !card) {
+      div.className = 'card face-down';
+      div.innerHTML = 'TRUF<br>TUTUP';
+      return div;
+    }
+    const s = SUIT_MAP[card.suit];
+    div.className = `card ${s.color}${isTrump ? ' trump-card' : ''}`;
+    div.innerHTML = `
+      <div class="corner"><span class="rank">${card.rank}</span><span class="suit-sm">${s.symbol}</span></div>
+      <div class="suit-center">${s.symbol}</div>
+      <div class="corner bottom"><span class="rank">${card.rank}</span><span class="suit-sm">${s.symbol}</span></div>
+    `;
+    return div;
+  }
+
+  function seatToVisualPos(seat) {
+    return (seat - mySeat + 4) % 4;
+  }
+
+  function render() {
+    if (!gameState) return;
+    const gs = gameState;
+    el('entryModal').classList.remove('open');
+    el('btnCopyInvite').style.display = 'inline-flex';
+    el('modePill').textContent = `Room: ${gs.code}`;
+    el('btnFaceDown').classList.toggle('active', gs.faceDownTrump);
+    el('roundLabel').textContent = `Ronde ${gs.round} · Putaran ${gs.trickNum}/13`;
+
+    if (gs.highestBidder !== null && gs.trumpSuit) {
+      const s = SUIT_MAP[gs.trumpSuit];
+      el('trumpPill').innerHTML = `Truf: ${s.symbol} ${s.name}`;
+      el('centerTrumpIcon').textContent = s.symbol;
+      el('centerTrumpIcon').style.color = s.color === 'red' ? '#ff6b6b' : '#fdfaf2';
+      el('centerTrumpLabel').textContent = `${gs.gameMode === 'ATAS' ? 'MAIN ATAS' : 'MAIN BAWAH'} (${gs.totalBids})`;
+    } else {
+      el('trumpPill').textContent = 'Truf: —';
+      el('centerTrumpLabel').textContent = 'TRUF';
+    }
+
+    el('statusBar').textContent = gs.statusText;
+
+    // Lobby modal
+    if (gs.phase === 'LOBBY') {
+      el('lobbyModal').classList.add('open');
+      el('lobbyCode').textContent = gs.code;
+      const list = el('lobbySeats'); list.innerHTML = '';
+      gs.seats.forEach((s, i) => {
+        const div = document.createElement('div'); div.className = 'seat-item';
+        div.innerHTML = s
+          ? `<span><strong>${escapeHtml(s.name)}</strong> ${i === gs.hostSeat ? '👑' : ''}</span><span style="color:var(--ok);font-size:12px;">${s.connected ? 'Siap' : 'Terputus'}</span>`
+          : `<span style="color:var(--text-muted);">Kursi ${i + 1} kosong</span><span style="font-size:11px;color:var(--text-muted);">Otomatis Bot</span>`;
+        list.appendChild(div);
+      });
+      const isHost = mySeat === gs.hostSeat;
+      el('btnHostStart').style.display = isHost ? 'block' : 'none';
+      el('lobbyHint').textContent = isHost
+        ? 'Kursi kosong otomatis diisi Bot saat kamu menekan Mulai Permainan.'
+        : 'Menunggu host memulai permainan...';
+      return;
+    } else {
+      el('lobbyModal').classList.remove('open');
+    }
+
+    // Seat badges & mini-hands (rotated so viewer is at pos 0)
+    for (let s = 0; s < 4; s++) {
+      const pos = seatToVisualPos(s);
+      const seatObj = gs.seats[s];
+      const badge = el(`badge-pos-${pos}`);
+      const isTurn = (gs.phase === 'BID' || gs.phase === 'PLAY') && gs.currentTurn === s;
+      const bid = gs.bids[s];
+      const bidText = bid ? `${gs.tricksWon[s]}/${bid.count} ${SUIT_MAP[bid.suit].symbol}` : '—';
+      const name = seatObj ? escapeHtml(seatObj.name) : `Kursi ${s + 1}`;
+      if (pos === 0) {
+        badge.className = 'you-badge' + (isTurn ? ' active-turn' : '');
+        badge.innerHTML = `<span>${name}${gs.highestBidder === s ? ' ★' : ''}</span><span class="p-bid-tag">${bidText}</span><span>Skor: ${gs.scores[s]}</span>`;
+      } else {
+        badge.className = 'player-badge' + (isTurn ? ' active-turn' : '');
+        badge.innerHTML = `<div class="p-name-row">${name}${gs.highestBidder === s ? ' ★' : ''}</div><div class="p-stats">Skor ${gs.scores[s]}</div><span class="p-bid-tag">${bidText}</span>`;
+        const mh = el(`mh-pos-${pos}`); mh.innerHTML = '';
+        const cnt = seatObj ? seatObj.cardCount : 0;
+        const maxShow = pos === 2 ? Math.min(cnt, 13) : Math.min(cnt, 8);
+        for (let k = 0; k < maxShow; k++) {
+          const b = document.createElement('div'); b.className = 'mini-back'; mh.appendChild(b);
+        }
+      }
+    }
+
+    // Trick slots
+    for (let p = 0; p < 4; p++) {
+      const sl = el(`slot-pos-${p}`); sl.innerHTML = ''; sl.className = 'trick-slot';
+    }
+    gs.currentTrick.forEach(e => {
+      const pos = seatToVisualPos(e.seat);
+      const sl = el(`slot-pos-${pos}`);
+      if (gs.trickWinner === e.seat) sl.classList.add('winner-glow');
+      const isTrump = e.card && gs.highestBidder !== null && e.card.suit === gs.trumpSuit;
+      sl.appendChild(makeCardEl(e.card, e.hidden, isTrump));
+    });
+
+    // Player hand
+    const handDiv = el('playerHand'); handDiv.innerHTML = '';
+    const myTurn = gs.phase === 'PLAY' && gs.currentTurn === mySeat;
+    let legalIds = new Set();
+    if (myTurn) {
+      if (gs.currentTrick.length === 0) {
+        legalIds = new Set(gs.myHand.map(c => c.id));
+      } else {
+        const leadCard = gs.currentTrick[0].card;
+        const leadSuit = leadCard ? leadCard.suit : null;
+        const same = leadSuit ? gs.myHand.filter(c => c.suit === leadSuit) : [];
+        legalIds = new Set((same.length > 0 ? same : gs.myHand).map(c => c.id));
+      }
+    }
+
+    const availW = Math.min(window.innerWidth - 28, 840);
+    const cardW = window.innerWidth <= 640 ? 54 : 72;
+    let overlap = -18;
+    if (gs.myHand.length > 1) overlap = Math.min(6, Math.floor((availW - cardW) / (gs.myHand.length - 1) - cardW));
+
+    gs.myHand.forEach((c, idx) => {
+      const isTrump = gs.highestBidder !== null && c.suit === gs.trumpSuit;
+      const cardEl = makeCardEl(c, false, isTrump);
+      cardEl.style.setProperty('--overlap', `${overlap}px`);
+      cardEl.style.zIndex = String(idx + 1);
+      if (myTurn) {
+        if (legalIds.has(c.id)) {
+          cardEl.classList.add('playable');
+          cardEl.addEventListener('click', () => {
+            tone(340);
+            socket.emit('game:playCard', { cardId: c.id });
+          });
+        } else {
+          cardEl.classList.add('unplayable');
+        }
+      }
+      handDiv.appendChild(cardEl);
+    });
+
+    // Bid panel
+    if (gs.phase === 'BID' && gs.currentTurn === mySeat) {
+      buildBidUI();
+      el('bidPanel').classList.add('open');
+    } else {
+      el('bidPanel').classList.remove('open');
+    }
+
+    // Round end modal
+    if (gs.phase === 'ROUND_END') {
+      openScoreModal(true);
+    } else {
+      el('scoreModal').classList.remove('open');
+    }
+  }
+
+  function openScoreModal(isRoundEnd) {
+    if (!gameState) return;
+    const gs = gameState;
+    el('scoreTitle').textContent = isRoundEnd ? `Hasil Ronde ${gs.round}` : 'Papan Skor';
+    el('scoreSub').textContent = gs.highestBidder !== null
+      ? `Truf ${SUIT_MAP[gs.trumpSuit].symbol} · ${gs.gameMode === 'ATAS' ? 'Main Atas' : 'Main Bawah'} (${gs.totalBids})`
+      : `Room ${gs.code}`;
+    const tb = el('scoreBody'); tb.innerHTML = '';
+    const order = [0,1,2,3].sort((a,b) => gs.scores[b] - gs.scores[a]);
+    order.forEach(s => {
+      const tr = document.createElement('tr');
+      const d = isRoundEnd ? gs.lastRoundScores[s] : null;
+      const bid = gs.bids[s];
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(gs.seats[s] ? gs.seats[s].name : `Kursi ${s+1}`)}</strong></td>
+        <td>${bid ? `${bid.count} ${SUIT_MAP[bid.suit].symbol}` : '—'}</td>
+        <td>${gs.tricksWon[s]}</td>
+        <td class="${d === null ? '' : (d >= 0 ? 'pos' : 'neg')}">${d === null ? '—' : (d > 0 ? `+${d}` : d)}</td>
+        <td><strong>${gs.scores[s]}</strong></td>
+      `;
+      tb.appendChild(tr);
+    });
+    el('btnNextRound').style.display = (isRoundEnd && mySeat === gs.hostSeat) ? 'block' : 'none';
+    el('scoreModal').classList.add('open');
+  }
+
+  // Events
+  el('btnCreateRoom').addEventListener('click', () => {
+    const name = el('playerNameInput').value.trim() || 'Pemain 1';
+    el('entryError').textContent = '';
+    socket.emit('room:create', { name });
+  });
+  el('btnJoinRoom').addEventListener('click', () => {
+    const name = el('playerNameInput').value.trim() || 'Pemain';
+    const code = el('joinCodeInput').value.trim().toUpperCase();
+    if (!code) { el('entryError').textContent = 'Masukkan kode room 6 karakter.'; return; }
+    el('entryError').textContent = '';
+    socket.emit('room:join', { code, name });
+  });
+  el('btnCopyLinkLobby').addEventListener('click', () => gameState && copyInvite(gameState.code));
+  el('btnCopyInvite').addEventListener('click', () => gameState && copyInvite(gameState.code));
+  el('btnHostStart').addEventListener('click', () => socket.emit('room:start'));
+  el('btnSubmitBid').addEventListener('click', () => {
+    tone(480);
+    socket.emit('game:bid', { count: selectedBidNum, suit: selectedBidSuit });
+  });
+  el('btnFaceDown').addEventListener('click', () => socket.emit('room:toggleFaceDown'));
+  el('btnSound').addEventListener('click', () => {
+    muted = !muted; el('btnSound').textContent = muted ? '🔇' : '🔊';
+  });
+  el('btnScores').addEventListener('click', () => openScoreModal(gameState && gameState.phase === 'ROUND_END'));
+  el('btnCloseScore').addEventListener('click', () => el('scoreModal').classList.remove('open'));
+  el('btnNextRound').addEventListener('click', () => socket.emit('room:nextRound'));
+
+  socket.on('room:joined', ({ seat }) => { mySeat = seat; });
+  socket.on('room:state', (st) => { gameState = st; render(); });
+  socket.on('room:error', (msg) => { el('entryError').textContent = msg; toast(msg); });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
