@@ -30,6 +30,22 @@ const BOT_NAMES = ['Bot Budi', 'Bot Sari', 'Bot Dika', 'Bot Raka'];
 
 const rooms = new Map();
 
+function bidCountToRank(count) {
+  if (count === 1) return 'A';
+  if (count >= 2 && count <= 10) return String(count);
+  if (count === 11) return 'J';
+  if (count === 12) return 'Q';
+  if (count === 13) return 'K';
+  return null;
+}
+
+function hasCardForBid(hand, count, suit) {
+  if (count === 0) return true;
+  const rank = bidCountToRank(count);
+  if (!rank) return false;
+  return hand.some(c => c.suit === suit && c.rank === rank);
+}
+
 function generateCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
@@ -78,6 +94,7 @@ function cardScoreForSuit(hand, suitId) {
   return score;
 }
 
+// Bot MUST obey Rule #2: only bid (count, suit) if that exact card is in hand, or 0
 function computeAiBid(hand) {
   let bestSuit = 'S';
   let bestVal = -1;
@@ -87,8 +104,32 @@ function computeAiBid(hand) {
     const v = count * 1.6 + high * 0.8 + s.order * 0.01;
     if (v > bestVal) { bestVal = v; bestSuit = s.id; }
   }
-  const raw = cardScoreForSuit(hand, bestSuit);
-  return { count: Math.max(0, Math.min(8, Math.round(raw + (Math.random() * 0.6 - 0.3)))), suit: bestSuit };
+  const target = Math.max(0, Math.min(8, Math.round(cardScoreForSuit(hand, bestSuit))));
+
+  // Collect all legal bids from cards actually in hand
+  const options = [{ count: 0, suit: bestSuit }];
+  for (let n = 1; n <= 13; n++) {
+    for (const s of SUITS) {
+      if (hasCardForBid(hand, n, s.id)) {
+        options.push({ count: n, suit: s.id });
+      }
+    }
+  }
+
+  // Pick legal bid closest to estimated trick count (prefer bestSuit on tie)
+  let best = options[0];
+  let bestScore = Infinity;
+  for (const opt of options) {
+    const dist = Math.abs(opt.count - target);
+    const suitPenalty = opt.suit === bestSuit ? 0 : 0.25;
+    const highPenalty = opt.count > 7 ? (opt.count - 7) * 0.6 : 0;
+    const total = dist + suitPenalty + highPenalty;
+    if (total < bestScore) {
+      bestScore = total;
+      best = opt;
+    }
+  }
+  return best;
 }
 
 function getPlayableCards(hand, currentTrick) {
@@ -155,14 +196,25 @@ function chooseAiCard(room, seat) {
   return sorted[0];
 }
 
+// Rules #4, #5, #6:
+// - Main Bawah (totalBids < 13):
+//   - menang == tawaran: bid==0 -> +10, else +bid
+//   - kurang: -1 * (bid - won)
+//   - lebih:  -2 * (won - bid)
+// - Main Atas (totalBids > 13):
+//   - menang == tawaran: bid==0 -> +5, else +bid
+//   - kurang: -2 * (bid - won)
+//   - lebih:  -1 * (won - bid)
 function computeRoundScore(bidCount, won, mode) {
-  if (won === bidCount) return bidCount === 0 ? 5 : bidCount;
+  if (won === bidCount) {
+    if (bidCount === 0) return mode === 'BAWAH' ? 10 : 5;
+    return bidCount;
+  }
   const diff = Math.abs(won - bidCount);
-  let delta = won < bidCount
-    ? -(mode === 'ATAS' ? 2 * diff : diff)
-    : -(mode === 'ATAS' ? diff : 2 * diff);
-  if (bidCount === 0) delta -= 5;
-  return delta;
+  if (won < bidCount) {
+    return -(mode === 'ATAS' ? 2 * diff : diff);
+  }
+  return -(mode === 'ATAS' ? diff : 2 * diff);
 }
 
 function createRoom(hostSocketId, hostName) {
@@ -170,7 +222,7 @@ function createRoom(hostSocketId, hostName) {
   const room = {
     code,
     hostSeat: 0,
-    phase: 'LOBBY', // LOBBY | BID | PLAY | RESOLVE | ROUND_END
+    phase: 'LOBBY', // LOBBY | BID | ADJUST | PLAY | RESOLVE | ROUND_END
     seats: [
       { name: hostName || 'Pemain 1', socketId: hostSocketId, isBot: false, connected: true },
       null,
@@ -275,13 +327,13 @@ function startRound(room, isNewGame = false) {
   room.trickRevealed = false;
   room.phase = 'BID';
   room.currentTurn = (room.dealer + 1) % 4;
-  room.statusText = `Ronde ${room.round} dimulai — giliran penawaran!`;
+  room.statusText = `Ronde ${room.round} dimulai — giliran ${room.seats[room.currentTurn].name} menawar!`;
   broadcastRoom(room);
   maybeRunBotTurn(room);
 }
 
 function maybeRunBotTurn(room) {
-  if (room.phase !== 'BID' && room.phase !== 'PLAY') return;
+  if (room.phase !== 'BID' && room.phase !== 'PLAY' && room.phase !== 'ADJUST') return;
   const seatObj = room.seats[room.currentTurn];
   if (!seatObj || !seatObj.isBot) return;
 
@@ -289,19 +341,49 @@ function maybeRunBotTurn(room) {
     if (room.phase === 'BID') {
       const b = computeAiBid(room.hands[room.currentTurn]);
       handleBid(room, room.currentTurn, b.count, b.suit);
+    } else if (room.phase === 'ADJUST') {
+      const cur = room.bids[room.currentTurn].count;
+      const newCount = cur >= 1 ? cur - 1 : cur + 1;
+      handleAdjustBid(room, room.currentTurn, newCount);
     } else if (room.phase === 'PLAY') {
       const c = chooseAiCard(room, room.currentTurn);
       handlePlayCard(room, room.currentTurn, c.id);
     }
-  }, 650);
+  }, 680);
 }
 
-function handleBid(room, seat, count, suit) {
-  if (room.phase !== 'BID' || room.currentTurn !== seat) return;
-  if (!SUIT_MAP[suit] || !Number.isInteger(count) || count < 0 || count > 13) return;
+function startPlayPhase(room, notePrefix = '') {
+  room.totalBids = room.bids.reduce((a, b) => a + b.count, 0);
+  room.gameMode = room.totalBids > 13 ? 'ATAS' : 'BAWAH';
+  room.phase = 'PLAY';
+  room.trickNum = 1;
+  room.currentTurn = room.highestBidder;
+  const s = SUIT_MAP[room.trumpSuit];
+  const modeText = room.gameMode === 'ATAS' ? 'Main Atas' : 'Main Bawah';
+  room.statusText = `${notePrefix}${room.seats[room.highestBidder].name} penentu — Truf ${s.symbol} ${s.name} (${modeText}, total ${room.totalBids})`;
+  broadcastRoom(room);
+  maybeRunBotTurn(room);
+}
+
+function handleBid(room, seat, count, suit, socket = null) {
+  if (room.phase !== 'BID' || room.currentTurn !== seat) {
+    if (socket) socket.emit('room:error', 'Bukan giliran Anda untuk menawar.');
+    return;
+  }
+  if (!SUIT_MAP[suit] || !Number.isInteger(count) || count < 0 || count > 13) {
+    if (socket) socket.emit('room:error', 'Pilihan tawaran tidak valid.');
+    return;
+  }
+  // Rule #2: verify player actually holds that card in hand (0/Nol always allowed)
+  if (!hasCardForBid(room.hands[seat], count, suit)) {
+    const rank = bidCountToRank(count);
+    if (socket) socket.emit('room:error', `Kartu ${rank}${SUIT_MAP[suit].symbol} tidak ada di tangan Anda.`);
+    return;
+  }
 
   room.bids[seat] = { count, suit };
-  room.statusText = `${room.seats[seat].name} menawar ${count} ${SUIT_MAP[suit].symbol}`;
+  const label = count === 0 ? '0 (Nol)' : `${count} ${SUIT_MAP[suit].symbol}`;
+  room.statusText = `${room.seats[seat].name} menawar ${label}`;
   room.currentTurn = (seat + 1) % 4;
   broadcastRoom(room);
 
@@ -318,18 +400,35 @@ function handleBid(room, seat, count, suit) {
       room.highestBidder = bestSeat;
       room.trumpSuit = room.bids[bestSeat].suit;
       room.totalBids = room.bids.reduce((a, b) => a + b.count, 0);
-      room.gameMode = room.totalBids > 13 ? 'ATAS' : 'BAWAH';
-      room.phase = 'PLAY';
-      room.trickNum = 1;
-      room.currentTurn = bestSeat;
-      const s = SUIT_MAP[room.trumpSuit];
-      room.statusText = `${room.seats[bestSeat].name} menang tawaran — Truf ${s.symbol} ${s.name} (${room.gameMode === 'ATAS' ? 'Main Atas' : 'Main Bawah'})`;
-      broadcastRoom(room);
-      maybeRunBotTurn(room);
+
+      // Rule #3: if totalBids === 13, highest bidder (penentu) MUST adjust up or down!
+      if (room.totalBids === 13) {
+        room.phase = 'ADJUST';
+        room.currentTurn = bestSeat;
+        room.gameMode = null;
+        room.statusText = `Total tawaran pas 13! ${room.seats[bestSeat].name} (Penentu) wajib menaikkan atau menurunkan tawarannya.`;
+        broadcastRoom(room);
+        maybeRunBotTurn(room);
+      } else {
+        startPlayPhase(room);
+      }
     }, 650);
   } else {
     maybeRunBotTurn(room);
   }
+}
+
+function handleAdjustBid(room, seat, newCount, socket = null) {
+  if (room.phase !== 'ADJUST' || room.highestBidder !== seat) return;
+  const oldCount = room.bids[seat].count;
+  if (!Number.isInteger(newCount) || newCount < 0 || newCount > 13 || newCount === oldCount) {
+    if (socket) socket.emit('room:error', 'Pilih angka baru (tidak boleh sama) antara 0 sampai 13.');
+    return;
+  }
+  const delta = newCount - oldCount;
+  const dirText = delta > 0 ? `naik ${delta}` : `turun ${Math.abs(delta)}`;
+  room.bids[seat] = { count: newCount, suit: room.bids[seat].suit, originalCount: oldCount };
+  startPlayPhase(room, `Penentu ${dirText} (${oldCount} → ${newCount})! `);
 }
 
 function handlePlayCard(room, seat, cardId) {
@@ -473,7 +572,6 @@ io.on('connection', (socket) => {
     const room = rooms.get(activeRoomCode);
     if (!room || activeSeat !== room.hostSeat) return;
     if (room.phase !== 'LOBBY') return;
-    // Fill any empty seats with Bots automatically
     for (let i = 0; i < 4; i++) {
       if (!room.seats[i]) {
         room.seats[i] = { name: BOT_NAMES[i], socketId: null, isBot: true, connected: true };
@@ -492,7 +590,13 @@ io.on('connection', (socket) => {
   socket.on('game:bid', ({ count, suit } = {}) => {
     const room = rooms.get(activeRoomCode);
     if (!room || activeSeat < 0) return;
-    handleBid(room, activeSeat, Number(count), suit);
+    handleBid(room, activeSeat, Number(count), suit, socket);
+  });
+
+  socket.on('game:adjust', ({ newCount } = {}) => {
+    const room = rooms.get(activeRoomCode);
+    if (!room || activeSeat < 0) return;
+    handleAdjustBid(room, activeSeat, Number(newCount), socket);
   });
 
   socket.on('game:playCard', ({ cardId } = {}) => {
